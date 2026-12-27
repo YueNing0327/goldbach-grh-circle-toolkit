@@ -41,8 +41,7 @@ def gap (d e : ℕ) : ℤ := (d : ℤ)^2 - (e : ℤ)^2
 
 theorem gap_factor (d e : ℕ) :
     gap d e = ((d : ℤ) - e) * ((d : ℤ) + e) := by
-  unfold gap
-  ring
+  rw [gap, sq_sub_sq, mul_comm]
 
 theorem gap_ne_zero {d e : ℕ} (hne : d ≠ e) : gap d e ≠ 0 := by
   rw [gap_factor]
@@ -76,7 +75,8 @@ theorem fixed_gap_card (S : Finset (ℕ × ℕ)) (h : ℤ) (hh : h ≠ 0) :
 abbrev Point := ℕ × ℕ
 abbrev Pair := Point × Point
 
-/-- Maximum divisor count up to H²; zero has an empty divisor set. -/
+/-- Maximum divisor count up to H². This equals `maxDivisor (H^2)` in
+`Gap2DCubicCountingKit` and `HyperbolicMajorArcBourgainKit` since zero has no divisors. -/
 def tauMax (H : ℕ) : ℕ := (range (H^2 + 1)).sup (fun n => n.divisors.card)
 
 theorem gap_divisors_le {d e H : ℕ} (hd : d ≤ H) (he : e ≤ H) :
@@ -241,12 +241,6 @@ theorem same_offset_bound {S : Finset Point} {C : ℕ → ℝ} {M H V R : ℕ}
     have h3 : p.2.1 = q.2.1 := by rw [h1] at h2; omega
     exact Prod.ext h1 (Prod.ext h3 (by rw [← hp', ← hq', h1]))
 
-theorem cutoff (u : ℕ) {M : ℕ} (hM : 0 < M) : u < M*(u/M+1) := by
-  have h := Nat.div_add_mod u M
-  have := Nat.mod_lt u hM
-  rw [Nat.mul_add, mul_one]
-  omega
-
 /-- Explicit bound for every finite sample, including the true diagonal. -/
 def budget (B M H V : ℕ) : ℕ :=
   B * (2*(V/M)+1) +
@@ -256,8 +250,8 @@ theorem collision_bound {S : Finset Point} {C : ℕ → ℝ} {M H : ℕ}
     (hM : 0 < M) (hS : Inside S M H) (hC : Spaced C M) (V : ℕ) :
     (collisions S (val C) V).card ≤ budget S.card M H V := by
   rw [← card_filter_add_card_filter_not (fun p : Pair => p.1.2 ≠ p.2.2), add_comm]
-  exact Nat.add_le_add (same_offset_bound hS hC (cutoff V hM))
-    (off_bound hS hC (cutoff (V+H^2) hM))
+  exact Nat.add_le_add (same_offset_bound hS hC (Nat.lt_mul_div_succ V hM))
+    (off_bound hS hC (Nat.lt_mul_div_succ (V+H^2) hM))
 
 def center (u : ℕ → ℝ) (a : ℝ) (m : ℕ) : ℝ := 2*(m : ℝ)^2 + u m + a
 
@@ -311,7 +305,7 @@ theorem broad_bound {S : Finset Point} {C : ℕ → ℝ} {M H : ℕ}
     obtain ⟨ha,hb⟩ := mem_product.mp ht
     refine mem_product.mpr ⟨ha,mem_product.mpr
       ⟨mem_range.mpr (Nat.lt_succ_of_le (hS _ hb).2.2),floor_mem_radius ?_⟩⟩
-    have hc : (V : ℝ) < (M : ℝ)*(↑(V/M+1 : ℕ) : ℝ) := by exact_mod_cast cutoff V hM
+    have hc : (V : ℝ) < (M : ℝ)*(↑(V/M+1 : ℕ) : ℝ) := by exact_mod_cast Nat.lt_mul_div_succ V hM
     unfold z
     rw [abs_div, abs_of_pos hM', div_le_iff₀ hM', mul_comm]
     exact hv.trans hc.le
